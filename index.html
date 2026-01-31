@@ -1,0 +1,401 @@
+<!doctype html>
+<html lang="id" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Belajar Membaca Pintar</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+  <script src="/_sdk/element_sdk.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+  
+  <style>
+    body {
+      font-family: 'Nunito', sans-serif;
+      overflow: hidden; /* Mencegah scroll saat animasi */
+    }
+
+    /* Background Pattern Cantik */
+    .bg-pattern {
+      background-image: radial-gradient(#ffffff 20%, transparent 20%), radial-gradient(#ffffff 20%, transparent 20%);
+      background-color: #e5e5f7;
+      background-position: 0 0, 10px 10px;
+      background-size: 20px 20px;
+      opacity: 0.3;
+      position: absolute;
+      top: 0; left: 0; right: 0; bottom: 0;
+      z-index: -1;
+    }
+    
+    .glass-card {
+      background: rgba(255, 255, 255, 0.9);
+      backdrop-filter: blur(10px);
+      border: 2px solid rgba(255, 255, 255, 0.5);
+      box-shadow: 0 10px 40px -10px rgba(0,0,0,0.15);
+    }
+
+    .sentence-card {
+      transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    
+    .sentence-card.active {
+      animation: popIn 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.9) translateY(30px) rotate(-2deg); }
+      100% { opacity: 1; transform: scale(1) translateY(0) rotate(0deg); }
+    }
+    
+    @keyframes float {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-8px); }
+    }
+    
+    .floating-icon {
+      animation: float 3s ease-in-out infinite;
+    }
+
+    .btn-bounce:active {
+      transform: scale(0.92);
+    }
+
+    .highlight-word {
+      display: inline-block;
+      transition: transform 0.2s;
+      cursor: pointer;
+    }
+    .highlight-word:hover {
+      transform: scale(1.1);
+      color: #FF6B6B;
+    }
+  </style>
+  <style>@view-transition { navigation: auto; }</style>
+  <script src="/_sdk/data_sdk.js" type="text/javascript"></script>
+ </head>
+ 
+ <body class="h-full m-0 p-0 relative">
+  <div id="main-bg" class="absolute inset-0 bg-gradient-to-br from-blue-100 to-purple-100 -z-20"></div>
+  <div class="bg-pattern"></div>
+
+  <div id="app-container" class="h-full w-full flex flex-col items-center justify-between p-4 md:p-8">
+    
+   <div class="text-center pt-2 relative w-full flex flex-col items-center">
+    <div class="bg-white/80 px-6 py-2 rounded-full shadow-sm backdrop-blur-sm border border-white/50 mb-4 flex items-center gap-2">
+       <span class="text-xl">🌟</span>
+       <span id="streak-counter" class="font-bold text-orange-500">0 Kalimat</span>
+    </div>
+    <h1 id="app-title" class="text-3xl md:text-4xl font-black tracking-tight drop-shadow-sm text-slate-700">
+      Belajar Membaca
+    </h1>
+   </div>
+
+   <div class="flex-1 flex flex-col items-center justify-center w-full w-full max-w-2xl gap-6">
+    
+    <div id="sentence-container" class="w-full relative group perspective">
+     <div id="sentence-card" class="sentence-card glass-card rounded-[2rem] p-8 md:p-12 text-center min-h-[220px] flex flex-col items-center justify-center relative overflow-hidden">
+        
+        <button id="speak-btn" class="absolute top-4 right-4 p-3 rounded-full bg-blue-50 text-blue-500 hover:bg-blue-100 transition-colors btn-bounce" title="Baca Suara">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+          </svg>
+        </button>
+
+        <div id="visual-emoji" class="text-6xl mb-6 floating-icon filter drop-shadow-lg transform transition-transform group-hover:scale-110">
+          📖
+        </div>
+
+        <p id="sentence-text" class="text-3xl md:text-5xl font-extrabold leading-snug tracking-wide text-slate-800"></p>
+     </div>
+    </div>
+
+    <div class="flex gap-3 w-full max-w-sm">
+        <button id="repeat-btn" class="btn-bounce flex-1 py-4 bg-white rounded-2xl shadow-md text-slate-600 font-bold border-b-4 border-slate-200 active:border-b-0 active:mt-1 transition-all">
+           🔄 Ulangi
+        </button>
+    </div>
+
+   </div>
+
+   <div class="pb-6 w-full max-w-sm flex flex-col gap-4">
+    
+    <button id="next-btn" class="btn-bounce w-full py-5 rounded-2xl text-xl font-black shadow-lg shadow-blue-500/20 transition-all duration-200 flex items-center justify-center gap-3 border-b-[6px] active:border-b-0 active:translate-y-[6px]"> 
+      <span id="button-label">Kalimat Baru</span> 
+      <span class="text-2xl bg-white/20 rounded-full w-8 h-8 flex items-center justify-center">➜</span> 
+    </button> 
+
+    <div class="flex justify-center gap-2 h-2" id="progress-dots"></div>
+   </div>
+
+  </div>
+
+  <script>
+    // --- DATABASE KALIMAT & EMOJI ---
+    // Sistem pemetaan kata kunci ke emoji untuk visualisasi
+    const emojiMap = {
+      "buku": "📚", "ibu": "👩", "nasi": "🍚", "ayah": "👨", "kerja": "💼",
+      "adik": "👶", "bola": "⚽", "kakak": "👧", "kucing": "🐱", "ikan": "🐟",
+      "burung": "🐦", "bunga": "🌸", "matahari": "☀️", "anak": "🎈", "buah": "🍎",
+      "nenek": "👵", "kursi": "🪑", "kakek": "👴", "tanaman": "🌱", "kelinci": "🐰",
+      "sekolah": "🏫", "guru": "👩‍🏫", "hujan": "🌧️", "pelangi": "🌈", "anjing": "🐶",
+      "ayam": "🐔", "kambing": "🐐", "sapi": "🐄", "susu": "🥛", "bebek": "🦆",
+      "pohon": "🌳", "daun": "🍃", "angin": "💨", "awan": "☁️", "bintang": "⭐",
+      "bulan": "🌙", "laut": "🌊", "ombak": "🌊", "pasir": "🏖️", "gunung": "⛰️",
+      "sawah": "🌾", "padi": "🌾", "nelayan": "🎣", "sayur": "🥦", "dokter": "👨‍⚕️",
+      "sakit": "🤒", "polisi": "👮", "api": "🔥", "pesawat": "✈️", "mobil": "🚗",
+      "rumah": "🏠", "makanan": "🍔", "penyanyi": "🎤", "lukis": "🎨", "lari": "🏃"
+    };
+
+    const sentences = [
+      "Ini buku saya.", "Ibu memasak nasi.", "Ayah pergi kerja.", "Adik bermain bola.",
+      "Kakak membaca buku.", "Kucing makan ikan.", "Burung terbang tinggi.", "Bunga mekar indah.",
+      "Matahari bersinar terang.", "Anak-anak bermain riang.", "Saya suka makan buah.",
+      "Nenek duduk di kursi.", "Kakek menyiram tanaman.", "Ikan berenang di kolam.",
+      "Kelinci melompat-lompat.", "Saya pergi ke sekolah.", "Guru mengajar di kelas.",
+      "Teman-teman belajar bersama.", "Hujan turun deras.", "Pelangi sangat cantik.",
+      "Anjing menggonggong keras.", "Ayam berkokok pagi.", "Kambing makan rumput.",
+      "Sapi memberikan susu.", "Bebek berenang di sungai.", "Pohon rindang dan hijau.",
+      "Daun jatuh ke tanah.", "Angin bertiup sepoi-sepoi.", "Awan putih mengapung.",
+      "Bintang berkelap-kelip.", "Bulan bersinar malam.", "Laut sangat luas.",
+      "Ombak menghantam pantai.", "Pasir putih dan halus.", "Gunung sangat tinggi.",
+      "Sawah menghijau subur.", "Petani menanam padi.", "Nelayan menangkap ikan.",
+      "Pedagang menjual sayur.", "Dokter menolong orang sakit.", "Polisi menjaga keamanan.",
+      "Pemadam memadamkan api.", "Pilot menerbangkan pesawat.", "Sopir mengendarai mobil.",
+      "Tukang membangun rumah.", "Koki memasak makanan.", "Penyanyi bernyanyi merdu.",
+      "Pelukis melukis pemandangan.", "Atlet berlari cepat.", "Kami saling membantu."
+    ];
+
+    let currentIndex = -1;
+    let shownSentences = [];
+    let currentSentenceText = "";
+    
+    // Konfigurasi Default
+    const defaultConfig = {
+      app_title: "Belajar Membaca",
+      button_text: "Kalimat Baru",
+      background_color: "#EEF2FF", // Light Indigo
+      card_color: "#FFFFFF",
+      text_color: "#1E293B",
+      primary_color: "#6366F1", // Indigo 500
+      accent_color: "#F43F5E"   // Rose 500
+    };
+
+    // --- SYSTEM LOGIC ---
+
+    function getEmojiForSentence(sentence) {
+      const lower = sentence.toLowerCase();
+      // Cari kata kunci terpanjang yang cocok dulu
+      const keys = Object.keys(emojiMap);
+      for (let key of keys) {
+        if (lower.includes(key)) return emojiMap[key];
+      }
+      return "📖"; // Default
+    }
+
+    function speakText(text) {
+      if ('speechSynthesis' in window) {
+        // Cancel speech sebelumnya jika ada
+        window.speechSynthesis.cancel();
+        
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.lang = 'id-ID'; // Set Bahasa Indonesia
+        utterance.rate = 0.9; // Sedikit lebih lambat agar jelas
+        utterance.pitch = 1.1; // Sedikit lebih tinggi (ceria)
+        
+        window.speechSynthesis.speak(utterance);
+      }
+    }
+
+    function getRandomSentence() {
+      if (shownSentences.length >= sentences.length) {
+        shownSentences = []; // Reset jika sudah habis
+        confetti({ particleCount: 150, spread: 70, origin: { y: 0.6 } }); // Rayakan reset
+      }
+      
+      let availableSentences = sentences.filter((_, idx) => !shownSentences.includes(idx));
+      let randomIdx = Math.floor(Math.random() * availableSentences.length);
+      let originalIdx = sentences.indexOf(availableSentences[randomIdx]);
+      
+      shownSentences.push(originalIdx);
+      currentIndex = originalIdx;
+      
+      return sentences[originalIdx];
+    }
+
+    function updateStreak() {
+      const count = shownSentences.length;
+      document.getElementById('streak-counter').innerText = `${count} Kalimat`;
+      
+      // Rayakan setiap 5 kalimat
+      if (count > 0 && count % 5 === 0) {
+        confetti({
+            particleCount: 100,
+            spread: 70,
+            colors: ['#FF6B6B', '#4ECDC4', '#FFE66D']
+        });
+      }
+    }
+
+    function updateProgressDots(config) {
+      const container = document.getElementById('progress-dots');
+      const accentColor = config.primary_color || defaultConfig.primary_color;
+      container.innerHTML = '';
+      
+      // Tampilkan maksimal 10 dot terakhir
+      const start = Math.max(0, shownSentences.length - 5);
+      const end = shownSentences.length + 5;
+      
+      for (let i = 0; i < 5; i++) { // Selalu tampilkan 5 slot indikator
+         const dot = document.createElement('div');
+         dot.className = 'h-2 rounded-full transition-all duration-300';
+         
+         if (i < (shownSentences.length % 5) || (shownSentences.length % 5 === 0 && shownSentences.length > 0 && i < 5)) {
+             dot.style.width = '24px';
+             dot.style.backgroundColor = accentColor;
+             dot.style.opacity = '1';
+         } else {
+             dot.style.width = '8px';
+             dot.style.backgroundColor = '#CBD5E1';
+             dot.style.opacity = '0.5';
+         }
+         
+         container.appendChild(dot);
+      }
+    }
+
+    function showNewSentence(config) {
+      const sentence = getRandomSentence();
+      currentSentenceText = sentence;
+      
+      const card = document.getElementById('sentence-card');
+      const textEl = document.getElementById('sentence-text');
+      const emojiEl = document.getElementById('visual-emoji');
+      
+      // Reset Animation
+      card.classList.remove('active');
+      void card.offsetWidth; // Trigger reflow
+      card.classList.add('active');
+      
+      const textColor = config.text_color || defaultConfig.text_color;
+      
+      // Set Text & Emoji
+      textEl.textContent = sentence;
+      textEl.style.color = textColor;
+      emojiEl.textContent = getEmojiForSentence(sentence);
+      
+      updateStreak();
+      updateProgressDots(config);
+      
+      // Otomatis baca setelah jeda pendek (opsional, saat ini matikan auto-read agar tidak kaget, user klik manual)
+      // setTimeout(() => speakText(sentence), 600); 
+    }
+
+    // --- CONFIGURATION HANDLERS ---
+
+    async function onConfigChange(config) {
+      const appContainer = document.getElementById('app-container');
+      const mainBg = document.getElementById('main-bg');
+      const appTitle = document.getElementById('app-title');
+      const sentenceCard = document.getElementById('sentence-card');
+      const sentenceText = document.getElementById('sentence-text');
+      const nextBtn = document.getElementById('next-btn');
+      const buttonLabel = document.getElementById('button-label');
+      
+      // Extract Colors
+      const bgColor = config.background_color || defaultConfig.background_color;
+      const cardColor = config.card_color || defaultConfig.card_color;
+      const textColor = config.text_color || defaultConfig.text_color;
+      const primaryColor = config.primary_color || defaultConfig.primary_color;
+      const accentColor = config.accent_color || defaultConfig.accent_color;
+      
+      // Apply Styles
+      mainBg.classList.remove('bg-gradient-to-br'); // Remove tailwind class logic if overriding
+      mainBg.style.background = `linear-gradient(135deg, ${bgColor} 0%, #FFFFFF 100%)`;
+      
+      appTitle.textContent = config.app_title || defaultConfig.app_title;
+      appTitle.style.color = primaryColor;
+      
+      // Card Styling
+      sentenceCard.style.backgroundColor = "rgba(255,255,255,0.85)"; // Glass effect fixed base
+      sentenceCard.style.borderBottom = `8px solid ${accentColor}`; // Card accent
+      sentenceText.style.color = textColor;
+      
+      // Button Styling
+      nextBtn.style.backgroundColor = primaryColor;
+      nextBtn.style.color = "#FFFFFF";
+      nextBtn.style.borderColor = shadeColor(primaryColor, -20); // Darker shade for 3D effect
+      buttonLabel.textContent = config.button_text || defaultConfig.button_text;
+      
+      updateProgressDots(config);
+    }
+
+    // Helper untuk menggelapkan warna border tombol
+    function shadeColor(color, percent) {
+        var R = parseInt(color.substring(1,3),16);
+        var G = parseInt(color.substring(3,5),16);
+        var B = parseInt(color.substring(5,7),16);
+        R = parseInt(R * (100 + percent) / 100);
+        G = parseInt(G * (100 + percent) / 100);
+        B = parseInt(B * (100 + percent) / 100);
+        R = (R<255)?R:255;  
+        G = (G<255)?G:255;  
+        B = (B<255)?B:255;  
+        var RR = ((R.toString(16).length==1)?"0"+R.toString(16):R.toString(16));
+        var GG = ((G.toString(16).length==1)?"0"+G.toString(16):G.toString(16));
+        var BB = ((B.toString(16).length==1)?"0"+B.toString(16):B.toString(16));
+        return "#"+RR+GG+BB;
+    }
+
+    function mapToCapabilities(config) {
+      return {
+        recolorables: [
+          { get: () => config.background_color, set: (v) => { config.background_color = v; window.elementSdk.setConfig({background_color: v}); } },
+          { get: () => config.primary_color, set: (v) => { config.primary_color = v; window.elementSdk.setConfig({primary_color: v}); } },
+          { get: () => config.accent_color, set: (v) => { config.accent_color = v; window.elementSdk.setConfig({accent_color: v}); } }
+        ]
+      };
+    }
+
+    function mapToEditPanelValues(config) {
+      return new Map([
+        ["app_title", config.app_title || defaultConfig.app_title],
+        ["button_text", config.button_text || defaultConfig.button_text]
+      ]);
+    }
+
+    // --- INITIALIZATION ---
+
+    if (window.elementSdk) {
+      window.elementSdk.init({
+        defaultConfig,
+        onConfigChange,
+        mapToCapabilities,
+        mapToEditPanelValues
+      });
+    }
+
+    // Event Listeners
+    document.getElementById('next-btn').addEventListener('click', () => {
+      const config = window.elementSdk ? window.elementSdk.config : defaultConfig;
+      showNewSentence(config);
+    });
+
+    document.getElementById('repeat-btn').addEventListener('click', () => {
+       speakText(currentSentenceText);
+    });
+
+    document.getElementById('speak-btn').addEventListener('click', (e) => {
+       e.stopPropagation(); // Mencegah klik tembus
+       speakText(currentSentenceText);
+    });
+
+    // Start App
+    setTimeout(() => {
+      const config = window.elementSdk ? window.elementSdk.config : defaultConfig;
+      showNewSentence(config);
+    }, 100);
+  </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9c688d8887788356',t:'MTc2OTg1NTYyNy4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
